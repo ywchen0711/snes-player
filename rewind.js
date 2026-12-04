@@ -6,7 +6,10 @@
 // Uses `lang` from the page script; index.html calls Rewind.ready() once the game has started.
 window.Rewind = (() => {
   const T = (zh, en) => (lang === 'zh' ? zh : en);
-  const EVERY = 60, KEEP = 120, STEP = 5;   // frames between states, states kept, seconds per press
+  // frames between states and states kept: every second for two minutes; a DS state is 6.5 MB before
+  // packing, so there one every two seconds for two minutes
+  let EVERY = 60, KEEP = 120;
+  const STEP = 5;   // seconds per press
   const snaps = [];                          // { frame, data (Blob or Uint8Array) }
   let started = false, lastFrame = -1e9, taking = false, undo = null, busy = false;
   const emu = () => window.EJS_emulator;
@@ -37,7 +40,7 @@ window.Rewind = (() => {
     const e = emu();
     if (!started || busy || !e) return;
     // the newest state is up to a second old, so going STEP states back lands STEP to STEP+1 seconds ago
-    const i = snaps.length - 1 - STEP;
+    const i = snaps.length - 1 - Math.ceil(STEP * 60 / EVERY);
     if (snaps.length < 2) { say('還沒有可以倒帶的紀錄', 'Nothing to rewind to yet'); return; }
     busy = true;
     try {
@@ -70,8 +73,11 @@ window.Rewind = (() => {
   update();
 
   return {
-    ready() { started = true; snaps.length = 0; lastFrame = -1e9; undo = null; update(); },
+    ready() {
+      const ds = (window.SYSTEM || {}).id === 'nds';
+      EVERY = ds ? 120 : 60; KEEP = ds ? 60 : 120;
+      started = true; snaps.length = 0; lastFrame = -1e9; undo = null; update(); },
     back, restore,
-    get seconds() { return snaps.length; },
+    get seconds() { return snaps.length * EVERY / 60; },
   };
 })();

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>超任模擬器 SNES Player</title>
-<meta name="description" content="在瀏覽器裡玩你自己擁有的超級任天堂遊戲卡帶檔。檔案只留在你的裝置上，不會上傳。Play SNES ROMs you own, right in the browser. Your file never leaves your device.">
+<title>懷舊模擬器 Retro Player：超任、Game Boy、NDS</title>
+<meta name="description" content="在瀏覽器裡玩你自己擁有的超級任天堂、Game Boy、Game Boy Color、NDS 遊戲檔。檔案只留在你的裝置上，不會上傳。Play SNES, Game Boy and Nintendo DS games you own, right in the browser. Your file never leaves your device.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221%22 y=%224%22 width=%2214%22 height=%228%22 rx=%224%22 fill=%22%23c8c4d8%22/%3E%3Ccircle cx=%2211%22 cy=%227%22 r=%221.3%22 fill=%22%23d8404c%22/%3E%3Ccircle cx=%2213%22 cy=%229%22 r=%221.3%22 fill=%22%233c64d8%22/%3E%3Crect x=%223%22 y=%227.3%22 width=%224%22 height=%221.4%22 fill=%22%23444%22/%3E%3Crect x=%224.3%22 y=%226%22 width=%221.4%22 height=%224%22 fill=%22%23444%22/%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="超任模擬器">
+<meta name="apple-mobile-web-app-title" content="懷舊模擬器">
 <meta name="theme-color" content="#17132a">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -37,7 +37,7 @@
   #err { color: #ff8a8a; min-height: 1.4em; }
   #stage { display: none; }
   #stage.on { display: block; }
-  #wrap { width: 100%; aspect-ratio: 8 / 7; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; margin: 0 auto; background: #000; border: 3px solid var(--edge); border-radius: 10px; overflow: hidden; }
+  #wrap { width: var(--w, 100%); aspect-ratio: var(--ar, 8 / 7); max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; margin: 0 auto; background: #000; border: 3px solid var(--edge); border-radius: 10px; overflow: hidden; }
   #game { width: 100%; height: 100%; }
   .bar { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
   .bar span { color: var(--dim); flex: 1; min-width: 160px; word-break: break-all; }
@@ -107,15 +107,15 @@
 <body>
 <header>
   <div class="dots" aria-hidden="true"><i></i><i style="background:var(--x)"></i><i></i><i style="background:var(--y)"></i><i></i><i style="background:var(--a)"></i><i></i><i style="background:var(--b)"></i><i></i></div>
-  <h1 data-zh="超任模擬器" data-en="SNES Player">超任模擬器<small data-zh="在瀏覽器裡玩你自己的超任遊戲" data-en="Play your own Super NES games in the browser">在瀏覽器裡玩你自己的超任遊戲</small></h1>
+  <h1 data-zh="懷舊模擬器" data-en="Retro Player">懷舊模擬器<small data-zh="在瀏覽器裡玩你自己的超任、Game Boy、NDS 遊戲" data-en="Play your own Super NES, Game Boy and Nintendo DS games in the browser">在瀏覽器裡玩你自己的超任、Game Boy、NDS 遊戲</small></h1>
   <button id="lang" type="button">English</button>
 </header>
 <main>
   <div id="pick">
     <p class="big" data-zh="把遊戲檔拖到這裡" data-en="Drop a game file here">把遊戲檔拖到這裡</p>
-    <p data-zh="支援 .sfc、.smc（也可以是裝著它們的 .zip）" data-en="Accepts .sfc and .smc files (or a .zip holding one)">支援 .sfc、.smc（也可以是裝著它們的 .zip）</p>
+    <p data-zh="超任 .sfc／.smc、Game Boy .gb／.gbc、NDS .nds（也可以是裝著它們的 .zip）" data-en="SNES .sfc / .smc, Game Boy .gb / .gbc, Nintendo DS .nds (or a .zip holding one)">超任 .sfc／.smc、Game Boy .gb／.gbc、NDS .nds（也可以是裝著它們的 .zip）</p>
     <label class="btn" for="file" data-zh="選擇遊戲檔" data-en="Choose a game file">選擇遊戲檔</label>
-    <input id="file" type="file" accept=".sfc,.smc,.swc,.fig,.zip,application/zip,application/octet-stream">
+    <input id="file" type="file" accept=".sfc,.smc,.swc,.fig,.gb,.gbc,.nds,.zip,application/zip,application/octet-stream">
     <p id="err"></p>
     <p class="note" data-zh="檔案只在你的瀏覽器裡執行，不會上傳到任何地方。這裡不提供任何遊戲，請只使用你合法擁有的遊戲（例如自己卡帶備份的檔案，或作者免費公開的自製遊戲）。" data-en="The file runs inside your browser and is never uploaded. No games are provided here: please only use games you legally own, such as a backup of your own cartridge or a homebrew game its author shares for free.">檔案只在你的瀏覽器裡執行，不會上傳到任何地方。這裡不提供任何遊戲，請只使用你合法擁有的遊戲（例如自己卡帶備份的檔案，或作者免費公開的自製遊戲）。</p>
   </div>
@@ -151,7 +151,7 @@
     <h2 data-zh="操作" data-en="Controls">操作</h2>
     <table>
       <tr><td data-zh="方向鍵" data-en="D-pad">方向鍵</td><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td></tr>
-      <tr><td>A / B / X / Y</td><td><kbd>Z</kbd> / <kbd>X</kbd> / <kbd>A</kbd> / <kbd>S</kbd></td></tr>
+      <tr><td data-zh="A / B / X / Y（Game Boy 只有 A / B）" data-en="A / B / X / Y (Game Boy has only A / B)">A / B / X / Y（Game Boy 只有 A / B）</td><td><kbd>Z</kbd> / <kbd>X</kbd> / <kbd>A</kbd> / <kbd>S</kbd></td></tr>
       <tr><td>L / R</td><td><kbd>Q</kbd> / <kbd>E</kbd></td></tr>
       <tr><td>Start / Select</td><td><kbd>Enter</kbd> / <kbd>V</kbd></td></tr>
       <tr><td data-zh="暫停／繼續" data-en="Pause / resume">暫停／繼續</td><td><kbd>P</kbd></td></tr>
@@ -161,6 +161,7 @@
       <tr><td data-zh="快速存檔／讀檔／換欄位" data-en="Quick save / load / next slot">快速存檔／讀檔／換欄位</td><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></td></tr>
       <tr><td data-zh="翻譯畫面上的日文" data-en="Translate Japanese on screen">翻譯畫面上的日文</td><td><kbd>C</kbd></td></tr>
       <tr><td data-zh="金手指、搜尋數值" data-en="Cheats, value search">金手指、搜尋數值</td><td data-zh="按遊戲下方的「金手指」" data-en="Press Cheats under the game">按遊戲下方的「金手指」</td></tr>
+      <tr><td data-zh="NDS 觸控螢幕" data-en="DS touch screen">NDS 觸控螢幕</td><td data-zh="用滑鼠點下面的畫面（手機、平板直接用手指點）" data-en="Click the lower screen with the mouse (tap it on a phone or tablet)">用滑鼠點下面的畫面（手機、平板直接用手指點）</td></tr>
       <tr><td data-zh="手把" data-en="Gamepad">手把</td><td data-zh="直接插上就能用" data-en="Plug it in and play">直接插上就能用</td></tr>
       <tr><td data-zh="手機、平板" data-en="Phone, tablet">手機、平板</td><td data-zh="畫面上會出現虛擬按鍵" data-en="On-screen buttons appear">畫面上會出現虛擬按鍵</td></tr>
     </table>
@@ -168,8 +169,8 @@
     <p class="note" data-zh="遊戲畫面下方的選單可以全螢幕、即時存檔／讀檔、改按鍵和調整音量。存檔留在這個瀏覽器裡。" data-en="The menu under the game has full screen, save and load states, key settings and volume. Saves stay in this browser.">遊戲畫面下方的選單可以全螢幕、即時存檔／讀檔、改按鍵和調整音量。存檔留在這個瀏覽器裡。</p>
   </section>
   <section class="note">
-    <span data-zh="模擬器：" data-en="Emulator: ">模擬器：</span><a href="https://emulatorjs.org/" target="_blank" rel="noopener">EmulatorJS</a> 4.2.3 (GPL-3.0) <span data-zh="與" data-en="with the">與</span> <a href="https://github.com/snes9xgit/snes9x" target="_blank" rel="noopener">Snes9x</a> <span data-zh="核心（非商業授權）。" data-en="core (non-commercial licence).">核心（非商業授權）。</span>
-    <span data-zh="Super Nintendo 是任天堂的商標，本頁與任天堂無關。" data-en="Super Nintendo is a trademark of Nintendo; this page is not affiliated with Nintendo.">Super Nintendo 是任天堂的商標，本頁與任天堂無關。</span>
+    <span data-zh="模擬器：" data-en="Emulator: ">模擬器：</span><a href="https://emulatorjs.org/" target="_blank" rel="noopener">EmulatorJS</a> 4.2.3 (GPL-3.0) <span data-zh="與" data-en="with the">與</span> <a href="https://github.com/snes9xgit/snes9x" target="_blank" rel="noopener">Snes9x</a> <span data-zh="（超任，非商業授權）、" data-en="(SNES, non-commercial licence), ">（超任，非商業授權）、</span><a href="https://github.com/libretro/gambatte-libretro" target="_blank" rel="noopener">Gambatte</a> <span data-zh="（Game Boy，GPL-2.0）、" data-en="(Game Boy, GPL-2.0) and ">（Game Boy，GPL-2.0）、</span><a href="https://github.com/libretro/melonDS" target="_blank" rel="noopener">melonDS</a> <span data-zh="（NDS，GPL-3.0）核心。" data-en="(Nintendo DS, GPL-3.0) cores.">（NDS，GPL-3.0）核心。</span>
+    <span data-zh="Super Nintendo、Game Boy、Nintendo DS 是任天堂的商標，本頁與任天堂無關。" data-en="Super Nintendo, Game Boy and Nintendo DS are trademarks of Nintendo; this page is not affiliated with Nintendo.">Super Nintendo、Game Boy、Nintendo DS 是任天堂的商標，本頁與任天堂無關。</span>
   </section>
 </main>
 <script>
@@ -190,12 +191,44 @@
 
   // ---- picking a file: the button or a drop
   const pick = document.getElementById('pick'), err = document.getElementById('err');
-  const OK = /\.(sfc|smc|swc|fig|zip)$/i;
-  function choose(file) {
+  // the systems this page plays: the EmulatorJS core, the picture's shape, the biggest sensible file, and what
+  // the cheat database (libretro-database) calls the system
+  const SYSTEMS = {
+    snes: { core: 'snes', ext: ['sfc', 'smc', 'swc', 'fig'], ar: 8 / 7, mb: 12, zh: '超任', en: 'SNES', db: 'Nintendo - Super Nintendo Entertainment System' },
+    gb: { core: 'gb', ext: ['gb'], ar: 10 / 9, mb: 8, zh: 'Game Boy', en: 'Game Boy', db: 'Nintendo - Game Boy' },
+    gbc: { core: 'gb', ext: ['gbc'], ar: 10 / 9, mb: 8, zh: 'Game Boy Color', en: 'Game Boy Color', db: 'Nintendo - Game Boy Color' },
+    nds: { core: 'nds', ext: ['nds'], ar: 2 / 3, mb: 512, zh: 'NDS', en: 'Nintendo DS', db: 'Nintendo - Nintendo DS' },
+  };
+  const systemFor = (name) => { const x = (/\.([^.]+)$/.exec(name) || [])[1]; return x && Object.keys(SYSTEMS).find((k) => SYSTEMS[k].ext.includes(x.toLowerCase())); };
+  // the names of the files in a .zip, from its central directory at the end (nothing is unpacked)
+  async function zipNames(file) {
+    const tail = new DataView(await file.slice(Math.max(0, file.size - 65558)).arrayBuffer());
+    for (let i = tail.byteLength - 22; i >= 0; i--) {
+      if (tail.getUint32(i, true) !== 0x06054b50) continue;
+      const count = tail.getUint16(i + 10, true), size = tail.getUint32(i + 12, true), at = tail.getUint32(i + 16, true);
+      const dir = new DataView(await file.slice(at, at + size).arrayBuffer()), names = [];
+      for (let p = 0, n = 0; n < count && p + 46 <= dir.byteLength; n++) {
+        const len = dir.getUint16(p + 28, true), extra = dir.getUint16(p + 30, true), note = dir.getUint16(p + 32, true);
+        names.push(new TextDecoder().decode(new Uint8Array(dir.buffer, p + 46, len)));
+        p += 46 + len + extra + note;
+      }
+      return names;
+    }
+    return [];
+  }
+  async function choose(file) {
     if (!file) return;
-    if (!OK.test(file.name)) { err.textContent = lang === 'zh' ? '這不像超任的遊戲檔（.sfc／.smc）。' : "That doesn't look like a SNES game file (.sfc / .smc)."; return; }
-    if (file.size > 12 * 1024 * 1024) { err.textContent = lang === 'zh' ? '檔案太大了，超任遊戲通常不到 6MB。' : 'That file is too big; SNES games are usually under 6 MB.'; return; }
-    start(file);
+    err.textContent = '';
+    let sys = systemFor(file.name), size = file.size;
+    if (!sys && /\.zip$/i.test(file.name)) {
+      try { const inner = (await zipNames(file)).find(systemFor); sys = inner && systemFor(inner); } catch (e) { /* not a zip */ }
+      if (!sys) { err.textContent = lang === 'zh' ? '這個 .zip 裡面沒有認得的遊戲檔。' : "There's no game file this page knows inside that .zip."; return; }
+      size = 0;   // the packed size says little
+    }
+    if (!sys) { err.textContent = lang === 'zh' ? '認不得這種檔案。支援 .sfc／.smc（超任）、.gb／.gbc（Game Boy）、.nds（NDS）。' : "That file type isn't supported. Use .sfc / .smc (SNES), .gb / .gbc (Game Boy) or .nds (Nintendo DS)."; return; }
+    const S = SYSTEMS[sys];
+    if (size > S.mb * 1024 * 1024) { err.textContent = lang === 'zh' ? '檔案太大了，不像' + S.zh + '的遊戲。' : "That file is too big for a " + S.en + ' game.'; return; }
+    start(file, sys);
   }
   document.getElementById('file').onchange = (e) => choose(e.target.files[0]);
   pick.addEventListener('dragover', (e) => { e.preventDefault(); pick.classList.add('over'); });
@@ -290,13 +323,20 @@
   addEventListener('pageshow', wakeSound);
 
   // ---- start the emulator with the chosen file; nothing is sent anywhere
-  function start(file) {
+  function start(file, sys) {
+    const S = SYSTEMS[sys];
+    window.SYSTEM = Object.assign({ id: sys }, S);
+    // the game's shape: SNES 8:7, Game Boy 10:9, DS two screens one above the other (2:3); on a computer the
+    // picture is as big as fits the window's height
+    const wrap = document.getElementById('wrap');
+    wrap.style.setProperty('--ar', S.ar);
+    wrap.style.setProperty('--w', 'min(100%, calc((100dvh - 140px) * ' + S.ar.toFixed(4) + '))');
     pick.style.display = 'none';
     document.getElementById('stage').classList.add('on');
     document.body.classList.add('playing');
     document.getElementById('name').textContent = file.name;
     window.EJS_player = '#game';
-    window.EJS_core = 'snes';
+    window.EJS_core = S.core;
     window.EJS_gameUrl = file;
     window.EJS_gameName = file.name.replace(/\.[^.]+$/, '');
     window.EJS_pathtodata = 'https://cdn.emulatorjs.org/4.2.3/data/';
@@ -306,6 +346,9 @@
     // EmulatorJS turns its on-screen pad on by itself only for names it knows as phones; an iPad says
     // it is a Mac, so switch the pad on for any touch screen (unless the player turned it off before)
     window.EJS_defaultOptions = { vsync: 'disabled', 'save-save-interval': '30' };
+    // DS: a click or tap touches the lower screen where it lands (melonDS's own default moves a cursor with
+    // the mouse, which EmulatorJS then locks inside the game)
+    if (sys === 'nds') Object.assign(window.EJS_defaultOptions, { melonds_touch_mode: 'Touch', lockMouse: 'disabled' });
     window.EJS_onGameStart = () => {
       wakeSound();
       const e = window.EJS_emulator;
@@ -316,6 +359,7 @@
         e.changeSettingOption('vsync', 'disabled');
         e.gameManager.setVSync(false);
       } catch (x) { /* older EmulatorJS */ }
+      if (sys === 'nds') try { e.changeSettingOption('melonds_touch_mode', 'Touch'); e.changeSettingOption('lockMouse', 'disabled'); e.enableMouseLock = false; } catch (x) { /* older EmulatorJS */ }
       // in-game saves live in the emulator's memory until written out (EmulatorJS waits 5 minutes);
       // write them every 10 seconds and whenever the page is hidden, so closing the tab keeps them
       restoreSave();

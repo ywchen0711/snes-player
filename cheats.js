@@ -3,13 +3,15 @@
 // and it keeps them for this game in the browser.
 //  - The game is recognised by the CRC32 of the ROM, looked up in the No-Intro list from libretro-database,
 //    and that title's .cht files are read from the same project on GitHub (only names and codes are fetched).
-//  - The value search reads the console's 128 KB work RAM ($7E0000–$7FFFFF) out of a save state, and changes
-//    or locks a value with a Pro Action Replay code (address + value, applied every frame).
+//  - The value search reads the console's work RAM out of a save state (SNES: 128 KB at $7E0000), and changes
+//    or locks a value with a cheat code (Pro Action Replay on the SNES, GameShark on the Game Boy), applied every
+//    frame. The Game Boy works the same way; the DS has 4 MB of RAM in a much bigger state and gets no search.
 // Uses `lang` from the page script; index.html calls Cheats.ready() once the game has started.
 window.Cheats = (() => {
   const T = (zh, en) => (lang === 'zh' ? zh : en);
   const DB = 'https://raw.githubusercontent.com/libretro/libretro-database/master/';
-  const SYS = 'Nintendo - Super Nintendo Entertainment System';
+  // what libretro-database calls this console (set by the page for the game that is running)
+  const sysName = () => (window.SYSTEM && window.SYSTEM.db) || 'Nintendo - Super Nintendo Entertainment System';
   const panel = document.getElementById('cheatPanel');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const hex = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
@@ -33,9 +35,9 @@ window.Cheats = (() => {
   let game = null;   // { crc, title, files: [cht file names], file, cheats: [{desc, code}], zh: {desc: translated} }
   async function getText(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); return r.text(); }
   async function chtFiles() {
-    const key = 'snesplayer-chtlist';
+    const key = 'snesplayer-chtlist:' + sysName();
     try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 7 * 864e5) return c.v; } catch (e) { /* none */ }
-    const r = await fetch('https://api.github.com/repos/libretro/libretro-database/git/trees/master:' + encodeURIComponent('cht/' + SYS));
+    const r = await fetch('https://api.github.com/repos/libretro/libretro-database/git/trees/master:' + encodeURIComponent('cht/' + sysName()));
     if (!r.ok) return null;
     const v = (await r.json()).tree.map((f) => f.path).filter((n) => n.endsWith('.cht')).map((n) => n.slice(0, -4));
     try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (e) { /* full */ }
@@ -46,9 +48,9 @@ window.Cheats = (() => {
     if (game) return game;
     const e = emu(), g = e.gameManager;
     let rom = g.FS.readFile(e.fileName);
-    if (rom.length % 1024 === 512) rom = rom.subarray(512);   // copier header
+    if ((window.SYSTEM || {}).id === 'snes' && rom.length % 1024 === 512) rom = rom.subarray(512);   // SNES copier header
     const crc = hex(crc32(rom), 8);
-    const dat = await getText(DB + 'metadat/no-intro/' + encodeURIComponent(SYS) + '.dat');
+    const dat = await getText(DB + 'metadat/no-intro/' + encodeURIComponent(sysName()) + '.dat');
     let title = null;
     const at = dat.indexOf('crc ' + crc);
     if (at >= 0) { const m = /name "([^"]+)"/.exec(dat.slice(dat.lastIndexOf('game (', at), at)); if (m) title = m[1]; }
@@ -66,7 +68,7 @@ window.Cheats = (() => {
   // read one .cht file; some entries in the database have a name but no code, and those are left out
   async function fetchFile(name) {
     if (game.got[name]) return game.got[name];
-    const r = await fetch(DB + 'cht/' + encodeURIComponent(SYS) + '/' + encodeURIComponent(name) + '.cht');
+    const r = await fetch(DB + 'cht/' + encodeURIComponent(sysName()) + '/' + encodeURIComponent(name) + '.cht');
     if (!r.ok) throw new Error(T('讀不到金手指檔', 'Could not read the cheat file'));
     const txt = await r.text(), byNum = {};
     for (const m of txt.matchAll(/^cheat(\d+)_(desc|code)\s*=\s*"(.*)"\s*$/gm)) (byNum[m[1]] = byNum[m[1]] || {})[m[2]] = m[3];
@@ -94,22 +96,36 @@ window.Cheats = (() => {
   }
 
   // =============== value search ===============
-  let ramAt = -1;
+  // where each console's work RAM sits in its save state, what address the game sees it at, and the cheat
+  // code that keeps one byte at a value every frame:
+  //   SNES (Snes9x): block "RAM:131072:", $7E0000–$7FFFFF, Pro Action Replay AAAAAAVV
+  //   Game Boy (Gambatte): entry "wram", 3-byte size; the first 8 KB is $C000–$DFFF, GameShark 01VVLLHH
+  const MEM = {
+    snes: { find(s) { const i = indexOf(s, 'RAM:131072:'); return i < 0 ? null : { at: i + 11, size: 131072 }; }, base: 0x7E0000, w: 6, code: (a, v) => hex(a, 6) + hex(v, 2) },
+    gb: { find(s) { const i = indexOf(s, 'wram\0'); return i < 0 ? null : { at: i + 8, size: 0x2000 }; }, base: 0xC000, w: 4, code: (a, v) => '01' + hex(v, 2) + hex(a & 0xFF, 2) + hex(a >> 8, 2) },
+  };
+  MEM.gbc = MEM.gb;
+  const mem = () => MEM[(window.SYSTEM || {}).id || 'snes'] || null;
+  function indexOf(s, text) {
+    const t = Array.from(text, (c) => c.charCodeAt(0));
+    outer: for (let i = 0; i < s.length - t.length; i++) { for (let k = 0; k < t.length; k++) if (s[i + k] !== t[k]) continue outer; return i; }
+    return -1;
+  }
+  let ramAt = null;
+  function locate(s) {
+    // the layout of a console's state does not change while a game runs, so look it up once
+    if (!ramAt) ramAt = mem().find(s);
+    if (!ramAt) throw new Error(T('讀不到遊戲記憶體', "Couldn't read the game's memory"));
+    return ramAt;
+  }
   function readRam() {
-    const s = emu().gameManager.getState();
-    const look = (i) => i >= 0 && s[i] === 82 && s[i + 1] === 65 && s[i + 2] === 77 && s[i + 3] === 58;   // "RAM:"
-    if (!look(ramAt)) {
-      ramAt = -1;
-      const tag = [82, 65, 77, 58, 49, 51, 49, 48, 55, 50, 58];   // "RAM:131072:"
-      outer: for (let i = 0; i < s.length - 11; i++) { for (let k = 0; k < 11; k++) if (s[i + k] !== tag[k]) continue outer; ramAt = i; break; }
-      if (ramAt < 0) throw new Error(T('讀不到遊戲記憶體', "Couldn't read the game's memory"));
-    }
-    return s.slice(ramAt + 11, ramAt + 11 + 131072);
+    const s = emu().gameManager.getState(), r = locate(s);
+    return s.slice(r.at, r.at + r.size);
   }
   const search = { size: 1, cand: null, prev: null, history: [] };
   const val = (ram, i) => (search.size === 2 ? ram[i] | (ram[i + 1] << 8) : ram[i]);
   function filter(test) {
-    const ram = readRam(), last = 131072 - search.size;
+    const ram = readRam(), last = ram.length - search.size;
     if (!search.cand) {
       const out = [];
       for (let i = 0; i <= last; i++) if (test(val(ram, i), null)) out.push(i);
@@ -133,19 +149,17 @@ window.Cheats = (() => {
     const label = { eq: T('等於 ', '= ') + v, up: T('變大', 'bigger'), down: T('變小', 'smaller'), same: T('沒變', 'unchanged'), diff: T('有變', 'changed') }[what];
     search.history.push(label + ' → ' + search.cand.length);
   }
-  // a Pro Action Replay code writes one byte every frame: AAAAAAVV
-  function parCode(i, v) {
-    const a = 0x7E0000 + i;
-    return search.size === 2 ? hex(a, 6) + hex(v & 0xFF, 2) + '+' + hex(a + 1, 6) + hex((v >> 8) & 0xFF, 2) : hex(a, 6) + hex(v & 0xFF, 2);
+  const addrText = (i) => '$' + hex(mem().base + i, mem().w);
+  // a 2-byte value is two codes, low byte first, joined with +
+  function lockCode(i, v) {
+    const m = mem(), a = m.base + i;
+    return search.size === 2 ? m.code(a, v & 0xFF) + '+' + m.code(a + 1, (v >> 8) & 0xFF) : m.code(a, v & 0xFF);
   }
   function writeValue(i, v, lock) {
-    const code = parCode(i, v), desc = T('鎖定 ', 'Lock ') + '$' + hex(0x7E0000 + i, 6) + ' = ' + v;
-    if (lock) { setCheat(desc, code, true); return; }
+    if (lock) { setCheat(T('鎖定 ', 'Lock ') + addrText(i) + ' = ' + v, lockCode(i, v), true); return; }
     // a single change: write it into a save state of this moment and load that back (a cheat would not do:
-    // Snes9x puts the old value back when a cheat is switched off)
-    const g = emu().gameManager;
-    readRam();   // finds where the RAM sits in the state
-    const st = g.getState(), o = ramAt + 11 + i;
+    // the emulator puts the old value back when a cheat is switched off)
+    const g = emu().gameManager, st = g.getState(), o = locate(st).at + i;
     st[o] = v & 0xFF;
     if (search.size === 2) st[o + 1] = (v >> 8) & 0xFF;
     g.loadState(st);
@@ -214,6 +228,7 @@ window.Cheats = (() => {
     render();
   }
   function renderFind() {
+    if (!mem()) return '<p>' + T('這個主機的記憶體太大，暫時不支援搜尋數值（目前支援超任和 Game Boy）。可以用「這個遊戲的金手指」或在「使用中」貼上代碼。', "Value search isn't available for this console yet (it works for SNES and Game Boy). Use the cheats for this game, or paste codes under Active.") + '</p>';
     const n = search.cand ? search.cand.length : null;
     let h = '<p class="ch-dim">' + T('例如找金錢：輸入現在的錢「搜尋」，去花一點錢，再輸入新的數字「搜尋」，重複到只剩幾個位置。不知道確切數字（例如血條）就按「先記下」，之後用變大／變小／沒變來縮小範圍。', 'To find your money, say: enter the amount and press Search, spend some, enter the new amount and Search again, until only a few addresses are left. For values you cannot see as a number (a health bar), press Snapshot, then narrow it down with bigger / smaller / unchanged.') + '</p>';
     h += '<div class="ch-row">' + T('大小：', 'Size: ') + `<label><input type="radio" name="chsz" value="1" ${search.size === 1 ? 'checked' : ''} ${n !== null ? 'disabled' : ''}> 1 byte (0–255)</label> <label><input type="radio" name="chsz" value="2" ${search.size === 2 ? 'checked' : ''} ${n !== null ? 'disabled' : ''}> 2 bytes (0–65535)</label></div>`;
@@ -224,7 +239,7 @@ window.Cheats = (() => {
       h += '<p><b>' + T('剩下 ', '') + n + T(' 個位置', ' addresses left') + '</b></p>';
       if (n > 0 && n <= 40) {
         const ram = readRam();
-        h += '<div class="ch-list">' + Array.from(search.cand).map((i) => `<div class="ch-item ch-addr"><code>$${hex(0x7E0000 + i, 6)}</code><span>${T('現在', 'now')} ${val(ram, i)}</span><input type="number" min="0" max="${search.size === 2 ? 65535 : 255}" data-val="${i}" value="${val(ram, i)}"><button type="button" data-set="${i}">${T('改', 'Set')}</button><button type="button" data-lock="${i}">${T('鎖定', 'Lock')}</button></div>`).join('') + '</div>';
+        h += '<div class="ch-list">' + Array.from(search.cand).map((i) => `<div class="ch-item ch-addr"><code>${addrText(i)}</code><span>${T('現在', 'now')} ${val(ram, i)}</span><input type="number" min="0" max="${search.size === 2 ? 65535 : 255}" data-val="${i}" value="${val(ram, i)}"><button type="button" data-set="${i}">${T('改', 'Set')}</button><button type="button" data-lock="${i}">${T('鎖定', 'Lock')}</button></div>`).join('') + '</div>';
         h += '<p class="ch-dim">' + T('「改」只改一次；「鎖定」會一直保持這個數字（在「使用中」可以關掉）。', 'Set changes it once; Lock keeps it at that number (switch it off under Active).') + '</p>';
       } else if (n > 40) h += '<p class="ch-dim">' + T('再縮小一點，剩 40 個以下就會列出來。', 'Narrow it down to 40 or fewer to see them.') + '</p>';
     }
@@ -233,8 +248,10 @@ window.Cheats = (() => {
   function renderMine() {
     const list = cheatList();
     let h = '<div class="ch-list">' + (list.length ? list.map((c, i) => `<label class="ch-item"><input type="checkbox" data-mine="${i}" ${c.checked ? 'checked' : ''}><span>${esc(c.desc)}<small>${esc(c.code)}</small></span><button type="button" data-del="${i}" aria-label="remove">✕</button></label>`).join('') : '<p class="ch-dim">' + T('還沒有金手指。', 'No cheats yet.') + '</p>') + '</div>';
-    h += '<p>' + T('加入代碼（Game Genie 或 Pro Action Replay，多個用 + 連起來）：', 'Add a code (Game Genie or Pro Action Replay; join several with +):') + '</p>';
-    h += '<div class="ch-row"><input data-x="desc" placeholder="' + T('說明', 'Name') + '"><input data-x="code" placeholder="7E0DBF63 / DD32-6DAD"><button type="button" data-x="add">' + T('加入', 'Add') + '</button></div>';
+    const kinds = { snes: ['Game Genie、Pro Action Replay', 'Game Genie or Pro Action Replay', '7E0DBF63 / DD32-6DAD'], gb: ['Game Genie、GameShark', 'Game Genie or GameShark', '0105C0C0 / 00A-17B-C49'], nds: ['Action Replay', 'Action Replay', '02000000 00000063'] };
+    const k = kinds[(window.SYSTEM || {}).id === 'gbc' ? 'gb' : (window.SYSTEM || {}).id] || kinds.snes;
+    h += '<p>' + T('加入代碼（' + k[0] + '，多個用 + 連起來）：', 'Add a code (' + k[1] + '; join several with +):') + '</p>';
+    h += '<div class="ch-row"><input data-x="desc" placeholder="' + T('說明', 'Name') + '"><input data-x="code" placeholder="' + k[2] + '"><button type="button" data-x="add">' + T('加入', 'Add') + '</button></div>';
     return h;
   }
 
