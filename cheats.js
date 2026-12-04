@@ -60,16 +60,22 @@ window.Cheats = (() => {
       const want = base(title || (window.EJS_gameName || ''));
       if (want) others = all.filter((n) => base(n) === want && !files.includes(n));
     } else if (title) files = [title];   // could not list the folder: just try the exact name
-    game = { crc, title, files, others, file: null, cheats: [], zh: {} };
+    game = { crc, title, files, others, all: all || [], file: null, cheats: [], total: 0, zh: {}, got: {} };
     return game;
   }
-  async function loadFile(name) {
-    game.file = name; game.cheats = []; game.zh = {};
+  // read one .cht file; some entries in the database have a name but no code, and those are left out
+  async function fetchFile(name) {
+    if (game.got[name]) return game.got[name];
     const r = await fetch(DB + 'cht/' + encodeURIComponent(SYS) + '/' + encodeURIComponent(name) + '.cht');
     if (!r.ok) throw new Error(T('讀不到金手指檔', 'Could not read the cheat file'));
     const txt = await r.text(), byNum = {};
     for (const m of txt.matchAll(/^cheat(\d+)_(desc|code)\s*=\s*"(.*)"\s*$/gm)) (byNum[m[1]] = byNum[m[1]] || {})[m[2]] = m[3];
-    game.cheats = Object.keys(byNum).sort((a, b) => a - b).map((k) => byNum[k]).filter((c) => c.code);
+    const every = Object.keys(byNum).sort((a, b) => a - b).map((k) => byNum[k]);
+    return (game.got[name] = { cheats: every.filter((c) => c.code && c.code.trim()), total: every.length });
+  }
+  async function loadFile(name) {
+    game.file = name; game.cheats = []; game.total = 0; game.zh = {}; game.loading = true;
+    try { const f = await fetchFile(name); game.cheats = f.cheats; game.total = f.total; } finally { game.loading = false; }
   }
 
   // descriptions are in English: Chrome's built-in translator can put them into Chinese
@@ -163,10 +169,13 @@ window.Cheats = (() => {
     if (dbState === 'error') return '<p>' + esc(dbErr) + '</p><button type="button" data-x="retry">' + T('再試一次', 'Try again') + '</button>';
     let h = '<p class="ch-dim">' + (game.title ? T('遊戲：', 'Game: ') + esc(game.title) : T('資料庫裡沒有這個卡帶檔（CRC ', 'This ROM is not in the database (CRC ') + game.crc + '）') + '</p>';
     const list = game.files.concat(game.others);
-    if (!list.length) return h + '<p>' + T('找不到這個遊戲的金手指。可以用「搜尋數值」自己找，或在「使用中」貼上網路上找到的代碼。', 'No cheats found for this game. Use Value search to find your own, or paste codes you found online under Active.') + '</p>';
-    h += '<label class="ch-row">' + T('金手指檔：', 'Cheat file: ') + '<select data-x="file">' + list.map((n) => `<option ${n === game.file ? 'selected' : ''}>${esc(n)}</option>`).join('') + '</select></label>';
-    if (game.others.includes(game.file)) h += '<p class="ch-warn">' + T('這是別的版本的金手指，可能不適用這個卡帶。', 'These are for another release and may not work with this ROM.') + '</p>';
-    if (!game.cheats.length) return h + '<p>' + T('讀取中…', 'Loading…') + '</p>';
+    if (!list.length) return h + '<p>' + T('找不到這個遊戲的金手指。可以在下面用名稱搜尋資料庫、用「搜尋數值」自己找，或在「使用中」貼上網路上找到的代碼。', 'No cheats found for this game. Search the database by name below, use Value search to find your own, or paste codes you found online under Active.') + '</p>' + renderPick();
+    const count = (n) => (game.got[n] ? ' (' + game.got[n].cheats.length + ')' : '');
+    h += '<label class="ch-row">' + T('金手指檔：', 'Cheat file: ') + '<select data-x="file">' + list.map((n) => `<option value="${esc(n)}" ${n === game.file ? 'selected' : ''}>${esc(n + count(n))}</option>`).join('') + '</select></label>';
+    if (!game.files.includes(game.file)) h += '<p class="ch-warn">' + T('這是別的版本或你自己選的金手指檔，可能不適用這個卡帶。', 'This file is for another release or one you picked, and may not work with this ROM.') + '</p>';
+    if (game.loading) return h + '<p>' + T('讀取中…', 'Loading…') + '</p>';
+    if (!game.cheats.length) return h + '<p class="ch-warn">' + T('這個檔案裡' + (game.total ? '的 ' + game.total + ' 個金手指都只有名稱、沒有代碼' : '沒有金手指') + '，沒辦法用。試試別的檔案，或用「搜尋數值」自己找。', (game.total ? 'All ' + game.total + ' entries in this file have a name but no code' : 'This file has no cheats') + '. Try another file, or find your own with Value search.') + '</p>' + renderPick();
+    if (game.total > game.cheats.length) h += '<p class="ch-dim">' + T('檔案裡有 ' + game.total + ' 個，其中 ' + (game.total - game.cheats.length) + ' 個沒有代碼，已略過。', game.total - game.cheats.length + ' of ' + game.total + ' entries have no code and are left out.') + '</p>';
     h += '<div class="ch-row"><input type="search" data-x="filter" placeholder="' + T('篩選', 'Filter') + '" value="' + esc(filterText) + '">' + (lang === 'zh' && !Object.keys(game.zh).length ? '<button type="button" data-x="zh">翻成中文</button>' : '') + '</div>';
     const f = filterText.toLowerCase();
     h += '<div class="ch-list">' + game.cheats.map((c, i) => {
@@ -174,14 +183,32 @@ window.Cheats = (() => {
       if (f && !d.toLowerCase().includes(f)) return '';
       const on = findCheat(c.code) >= 0 && cheatList()[findCheat(c.code)].checked;
       return `<label class="ch-item"><input type="checkbox" data-cheat="${i}" ${on ? 'checked' : ''}><span>${esc(d)}<small>${esc(c.code)}</small></span></label>`;
-    }).join('') + '</div><p class="ch-dim">' + T('有些金手指要重新開始遊戲才會生效或關掉。資料來源：libretro-database。', 'Some cheats need a game restart to take effect or switch off. Source: libretro-database.') + '</p>';
+    }).join('') + '</div><p class="ch-dim">' + T('有些金手指要重新開始遊戲才會生效或關掉。這些代碼是網友整理的（libretro-database），不一定正確；沒效的話用「搜尋數值」自己找。', 'Some cheats need a game restart to take effect or switch off. These codes are collected by volunteers (libretro-database) and are not always right; if one does nothing, find your own with Value search.') + '</p>';
+    return h + renderPick();
+  }
+  // pick any game's cheat file by name: for a translated or patched ROM, which the list does not know
+  let pickText = '';
+  function renderPick() {
+    let h = '<p class="ch-dim">' + T('不是這個遊戲，或認不出來（例如中文化、英文化的卡帶檔）？用英文或日文羅馬拼音搜尋資料庫：', 'Wrong game, or not recognised (a translated or patched ROM)? Search the database by name:') + '</p>';
+    h += '<div class="ch-row"><input type="search" data-x="pick" placeholder="Fire Emblem" value="' + esc(pickText) + '"></div>';
+    const words = pickText.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length) {
+      const hits = game.all.filter((n) => words.every((w) => n.toLowerCase().includes(w))).slice(0, 30);
+      h += '<div class="ch-list">' + (hits.length ? hits.map((n) => `<button type="button" class="ch-pick" data-pick="${esc(n)}">${esc(n)}</button>`).join('') : '<p class="ch-dim">' + T('找不到', 'Nothing found') + '</p>') + '</div>';
+    }
     return h;
   }
   async function loadDb() {
     try {
       await identify();
       const list = game.files.concat(game.others);
-      if (list.length && !game.file) { dbState = 'ready'; render(); await loadFile(list[0]); }
+      if (list.length && !game.file) {
+        // read every candidate file and start with the one that has the most usable codes (the game's own first)
+        dbState = 'ready'; game.loading = true; render();
+        await Promise.allSettled(list.map(fetchFile));
+        const score = (n) => (game.got[n] ? game.got[n].cheats.length : -1) + (game.files.includes(n) ? 0.5 : 0);
+        await loadFile(list.reduce((a, b) => (score(b) > score(a) ? b : a)));
+      }
       dbState = 'ready';
     } catch (e) { dbState = 'error'; dbErr = T('查詢失敗：', 'Lookup failed: ') + (e.message || e); }
     render();
@@ -219,6 +246,12 @@ window.Cheats = (() => {
       else if (d.x === 'close') close();
       else if (d.x === 'retry') { dbState = 'idle'; game = null; render(); }
       else if (d.x === 'zh') translateDescs(b);
+      else if (d.pick) {
+        if (!game.files.includes(d.pick) && !game.others.includes(d.pick)) game.others.unshift(d.pick);
+        pickText = '';
+        const p = loadFile(d.pick); render();
+        p.then(render, (x) => { dbState = 'error'; dbErr = x.message; render(); });
+      }
       else if (d.x === 'add') {
         const code = panel.querySelector('[data-x=code]').value.trim(), desc = panel.querySelector('[data-x=desc]').value.trim() || code;
         if (code) { setCheat(desc, code.toUpperCase(), true); render(); }
@@ -238,12 +271,16 @@ window.Cheats = (() => {
   panel.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
     if (t.name === 'chsz') { search.size = +t.value; return; }
-    if (d.x === 'file') { game.cheats = []; render(); loadFile(t.value).then(render, (x) => { dbState = 'error'; dbErr = x.message; render(); }); }
+    if (d.x === 'file') { const p = loadFile(t.value); render(); p.then(render, (x) => { dbState = 'error'; dbErr = x.message; render(); }); }
     else if (d.cheat) { const c = game.cheats[+d.cheat]; setCheat(game.zh[c.desc] || c.desc, c.code, t.checked); }
     else if (d.mine) { const c = cheatList()[+d.mine]; if (c) { c.checked = t.checked; applyCheats(); } }
   });
   panel.addEventListener('input', (e) => {
-    if (e.target.dataset.x === 'filter') { filterText = e.target.value; const pos = e.target.selectionStart; render(); const f = panel.querySelector('[data-x=filter]'); f.focus(); f.setSelectionRange(pos, pos); }
+    const x = e.target.dataset.x;
+    if (x !== 'filter' && x !== 'pick') return;
+    if (x === 'filter') filterText = e.target.value; else pickText = e.target.value;
+    const pos = e.target.selectionStart; render();
+    const f = panel.querySelector(`[data-x=${x}]`); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
   });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation();   // typing here is not playing the game
