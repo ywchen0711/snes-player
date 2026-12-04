@@ -145,12 +145,29 @@
     try {
       const AL = window.EJS_emulator && EJS_emulator.Module && EJS_emulator.Module.AL;
       const c = AL && AL.currentCtx && AL.currentCtx.audioCtx;
-      if (!c) return;
-      if (c.state !== 'running') { const p = c.resume(); if (p && p.catch) p.catch(() => {}); }
-      const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0);
+      // only while it is asleep: once running, nothing more is added to the sound on each key press
+      if (!c || c.state === 'running') return;
+      const p = c.resume(); if (p && p.catch) p.catch(() => {});
+      const b = c.createBuffer(1, 1, c.sampleRate), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0);
     } catch (e) { /* not started yet */ }
   }
   for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, wakeSound, true);
+  // EmulatorJS gives RetroArch only 64 ms of sound buffer, which crackles whenever a frame runs late in the
+  // browser, and has it resample to 44.1 kHz with its cheap resampler, which the browser then resamples again
+  // to its own rate (usually 48 kHz). Patch its config writer as the class is defined: a longer buffer, the
+  // sinc resampler, and the browser's own rate so there is only one resampling.
+  let GM, rate = 48000;
+  try { const AC = window.AudioContext || window.webkitAudioContext, t = new AC(); rate = t.sampleRate; t.close(); } catch (e) { /* keep 48 kHz */ }
+  const SOUND = `audio_latency = 128\naudio_resampler = "sinc"\naudio_out_rate = ${rate}\n`;
+  Object.defineProperty(window, 'EJS_GameManager', {
+    configurable: true,
+    get: () => GM,
+    set(v) {
+      GM = v;
+      const cfg = v && v.prototype && v.prototype.getRetroArchCfg;
+      if (cfg) v.prototype.getRetroArchCfg = function () { return cfg.call(this).replace(/audio_latency = \d+\n/, '') + SOUND; };
+    },
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeSound(); });
   addEventListener('pageshow', wakeSound);
 
