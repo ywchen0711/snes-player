@@ -9,6 +9,11 @@ Play Super NES games you own, right in the browser. Pick or drop a `.sfc` / `.sm
 - **Controls:** arrow keys; Z / X / A / S for A / B / X / Y; Q / E for L / R; Enter for Start; V for Select. A gamepad works when plugged in, and phones and tablets get on-screen buttons.
 - **Pause and fast forward:** P pauses and resumes; Space turns fast forward on and off (the speed is set in the menu, 3× by default).
 - **Translate Japanese (C):** reads the Japanese on screen and shows a translation over the game (Chinese, or English when the page is in English). *Auto translate* does it whenever new text appears and stops changing; *Area* marks the text box, which makes it much more accurate and is remembered per game. Text recognition is [Tesseract.js](https://github.com/naptha/tesseract.js) running in your browser (about 5 MB the first time); translation uses the browser's built-in translator (desktop Chrome 138 or later, which downloads its model on first use). Other browsers show the recognised Japanese with a Google Translate link. On-device translation of all-kana game text is rough.
+- **Cheats (金手指):** the Cheats button under the game opens a panel with three tabs.
+  - *Cheats for this game:* the game is recognised by the CRC32 of the ROM in the No-Intro list, and its cheat files are read from [libretro-database](https://github.com/libretro/libretro-database) on GitHub. Tick a cheat to switch it on. In Chinese mode the English descriptions can be translated with Chrome's built-in translator.
+  - *Value search:* finds where a number lives in the console's 128 KB work RAM ($7E0000–$7FFFFF), read from a save state. Search an exact number (1 or 2 bytes), or take a snapshot and narrow it down with bigger / smaller / unchanged / changed. With 40 or fewer addresses left you can set a value once (written into a save state and loaded back) or lock it (a Pro Action Replay code).
+  - *Active:* every code in use, and a box to add Game Genie or Pro Action Replay codes by hand.
+  Codes are kept per game in this browser and also show in the emulator's own cheat menu. Some cheats need a game restart to take effect or switch off.
 - **Menu:** under the game there is full screen, save and load states, key settings and volume. Saves stay in your browser.
 
 ## iPhone and iPad

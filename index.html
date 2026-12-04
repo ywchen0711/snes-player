@@ -74,6 +74,32 @@
   #trSel { position: absolute; inset: 0; z-index: 21; cursor: crosshair; touch-action: none; background: rgba(0, 0, 0, 0.25); }
   #trSel i { position: absolute; border: 2px dashed #ffe066; background: rgba(255, 224, 102, 0.12); pointer-events: none; }
   #trSel p { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0 auto; width: fit-content; max-width: 92%; text-align: center; background: rgba(12, 9, 28, 0.9); padding: 6px 12px; border-radius: 8px; font-size: 14px; pointer-events: none; }
+  /* cheats */
+  #cheatPanel { position: fixed; z-index: 30; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100vw - 24px)); background: var(--panel); border: 2px solid var(--accent); border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
+  #cheatPanel[hidden] { display: none; }
+  body.touch #cheatPanel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 55vh; height: 55dvh; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  @media (min-width: 1000px) { body.cheats-open:not(.touch) { padding-right: 470px; } }
+  .ch-head { display: flex; gap: 4px; padding: 8px; border-bottom: 2px solid var(--edge); flex-wrap: wrap; }
+  .ch-head button { font-size: 14px; padding: 5px 9px; }
+  .ch-head button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ch-head .ch-close { margin-left: auto; }
+  .ch-body { overflow: auto; padding: 4px 12px 12px; line-height: 1.5; font-size: 15px; }
+  .ch-body p { margin: 8px 0; }
+  .ch-body button { padding: 5px 10px; font-size: 14px; }
+  .ch-body input, .ch-body select { font: inherit; font-size: 14px; color: var(--ink); background: #120e22; border: 1px solid var(--edge); border-radius: 6px; padding: 5px 7px; min-width: 0; }
+  .ch-body select { max-width: 100%; }
+  .ch-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .ch-row input[type=number], .ch-row input[type=search] { width: 120px; flex: 1; }
+  .ch-dim { color: var(--dim); font-size: 13px; }
+  .ch-warn { color: #ffcf66; font-size: 13px; }
+  .ch-list { display: flex; flex-direction: column; gap: 2px; }
+  .ch-item { display: flex; gap: 8px; align-items: center; padding: 5px 4px; border-top: 1px solid #3a3168; cursor: pointer; }
+  .ch-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ch-item small { display: block; color: var(--dim); font-family: monospace; font-size: 12px; }
+  .ch-item input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+  .ch-addr { cursor: default; }
+  .ch-addr code { font-size: 14px; color: #ffe066; }
+  .ch-addr input { width: 78px; }
   @media (max-width: 520px) { h1 { font-size: 21px; } #pick { padding: 24px 12px; } }
 </style>
 </head>
@@ -103,6 +129,7 @@
       <button type="button" data-tr="go" data-zh="翻譯 (C)" data-en="Translate (C)">翻譯 (C)</button>
       <button type="button" data-tr="auto" data-zh="自動翻譯" data-en="Auto translate">自動翻譯</button>
       <button type="button" data-tr="area" data-zh="選範圍" data-en="Area">選範圍</button>
+      <button type="button" data-cheats data-zh="金手指" data-en="Cheats">金手指</button>
       <button id="again" type="button" data-zh="換一個遊戲" data-en="Load another game">換一個遊戲</button></div>
     <button id="again2" type="button" data-zh="換遊戲" data-en="Change game">換遊戲</button>
     <div id="float">
@@ -111,7 +138,9 @@
       <button type="button" data-tr="go" data-zh="譯" data-en="Tr">譯</button>
       <button type="button" data-tr="auto" data-zh="自動" data-en="Auto">自動</button>
       <button type="button" data-tr="area" data-zh="範圍" data-en="Area">範圍</button>
+      <button type="button" data-cheats data-zh="金" data-en="Cheat">金</button>
     </div>
+    <div id="cheatPanel" hidden></div>
   </div>
   <section>
     <h2 data-zh="操作" data-en="Controls">操作</h2>
@@ -123,6 +152,7 @@
       <tr><td data-zh="暫停／繼續" data-en="Pause / resume">暫停／繼續</td><td><kbd>P</kbd></td></tr>
       <tr><td data-zh="加速（再按一次恢復）" data-en="Fast forward (press again to stop)">加速（再按一次恢復）</td><td><kbd>Space</kbd></td></tr>
       <tr><td data-zh="翻譯畫面上的日文" data-en="Translate Japanese on screen">翻譯畫面上的日文</td><td><kbd>C</kbd></td></tr>
+      <tr><td data-zh="金手指、搜尋數值" data-en="Cheats, value search">金手指、搜尋數值</td><td data-zh="按遊戲下方的「金手指」" data-en="Press Cheats under the game">按遊戲下方的「金手指」</td></tr>
       <tr><td data-zh="手把" data-en="Gamepad">手把</td><td data-zh="直接插上就能用" data-en="Plug it in and play">直接插上就能用</td></tr>
       <tr><td data-zh="手機、平板" data-en="Phone, tablet">手機、平板</td><td data-zh="畫面上會出現虛擬按鍵" data-en="On-screen buttons appear">畫面上會出現虛擬按鍵</td></tr>
     </table>
@@ -283,6 +313,7 @@
       restoreSave();
       setInterval(saveGame, 10000);
       Translate.ready();
+      Cheats.ready();
       if (!touchDevice) return;
       setTimeout(() => {
         try { const e = window.EJS_emulator; e.touch = true; if (!(e.settings && e.settings['virtual-gamepad'] === 'disabled')) e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) { /* older EmulatorJS */ }
@@ -334,5 +365,6 @@
   });
 </script>
 <script src="translate.js"></script>
+<script src="cheats.js"></script>
 </body>
 </html>
