@@ -126,8 +126,51 @@
   pick.addEventListener('dragover', (e) => { e.preventDefault(); pick.classList.add('over'); });
   pick.addEventListener('dragleave', () => pick.classList.remove('over'));
   pick.addEventListener('drop', (e) => { e.preventDefault(); pick.classList.remove('over'); choose(e.dataTransfer.files[0]); });
-  document.getElementById('again').onclick = () => location.reload();
-  document.getElementById('again2').onclick = () => location.reload();
+  // ---- the game's own save (battery memory). EmulatorJS writes it to a file that its file system mirrors into
+  // the browser, but it rewrites the file by deleting it first, so a write while the page closes can leave the
+  // browser with the delete and not the new copy. Keep a second copy of every save in our own store, which is
+  // only ever overwritten, and put it back when the game starts if the emulator's copy is missing or older.
+  const backup = (mode, fn) => new Promise((res) => {
+    try {
+      const q = indexedDB.open('snesplayer-saves', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('srm');
+      q.onsuccess = () => { const t = q.result.transaction('srm', mode), r = fn(t.objectStore('srm')); t.oncomplete = () => res(r && r.result); t.onerror = () => res(null); };
+      q.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+  const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
+  let lastSaved = null;
+  function saveGame() {
+    try {
+      const g = window.EJS_emulator && EJS_emulator.started && EJS_emulator.gameManager;
+      if (!g) return;
+      g.saveSaveFiles();
+      const path = g.getSaveFilePath();
+      if (!g.FS.analyzePath(path).exists) return;
+      const data = g.FS.readFile(path);
+      if (same(data, lastSaved)) return;
+      lastSaved = data;
+      backup('readwrite', (s) => s.put(data, path));
+    } catch (e) { /* not running */ }
+  }
+  async function restoreSave() {
+    try {
+      const g = EJS_emulator.gameManager, path = g.getSaveFilePath();
+      const kept = await backup('readonly', (s) => s.get(path));
+      if (!kept) return;
+      const here = g.FS.analyzePath(path).exists ? g.FS.readFile(path) : null;
+      lastSaved = kept;
+      if (same(here, kept)) return;
+      g.FS.mkdirTree ? g.FS.mkdirTree(path.replace(/\/[^/]*$/, '')) : 0;
+      g.FS.writeFile(path, kept);
+      g.loadSaveFiles();
+    } catch (e) { /* nothing kept */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+  // changing game reloads the page, so save first and give the browser a moment to store it
+  const again = () => { saveGame(); setTimeout(() => location.reload(), 600); };
+  document.getElementById('again').onclick = again;
+  document.getElementById('again2').onclick = again;
 
   // ---- iPhone and iPad (iPadOS says it is a Mac, so look at the screen, not the name)
   const touchDevice = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
@@ -187,8 +230,21 @@
     window.EJS_language = lang === 'zh' ? 'zh-CN' : 'en-US';
     // EmulatorJS turns its on-screen pad on by itself only for names it knows as phones; an iPad says
     // it is a Mac, so switch the pad on for any touch screen (unless the player turned it off before)
+    window.EJS_defaultOptions = { vsync: 'disabled', 'save-save-interval': '30' };
     window.EJS_onGameStart = () => {
       wakeSound();
+      const e = window.EJS_emulator;
+      try {
+        // run the game on a timer at the console's own 60 frames a second instead of once per screen refresh:
+        // on 120/144 Hz screens, or whenever the browser skips a frame, the sound otherwise comes too fast or
+        // too slow and crackles
+        e.changeSettingOption('vsync', 'disabled');
+        e.gameManager.setVSync(false);
+      } catch (x) { /* older EmulatorJS */ }
+      // in-game saves live in the emulator's memory until written out (EmulatorJS waits 5 minutes);
+      // write them every 10 seconds and whenever the page is hidden, so closing the tab keeps them
+      restoreSave();
+      setInterval(saveGame, 10000);
       if (!touchDevice) return;
       setTimeout(() => {
         try { const e = window.EJS_emulator; e.touch = true; if (!(e.settings && e.settings['virtual-gamepad'] === 'disabled')) e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) { /* older EmulatorJS */ }
