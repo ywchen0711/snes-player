@@ -7,6 +7,8 @@ Play Super NES games you own, right in the browser. Pick or drop a `.sfc` / `.sm
 - **Your file stays with you.** The game file is read inside your browser and is never uploaded.
 - **No games are included.** Use only games you legally own, such as a backup of your own cartridge, or homebrew that its author shares for free.
 - **Controls:** arrow keys; Z / X / A / S for A / B / X / Y; Q / E for L / R; Enter for Start; V for Select. A gamepad works when plugged in, and phones and tablets get on-screen buttons.
+- **Pause and fast forward:** P pauses and resumes; Space turns fast forward on and off (the speed is set in the menu, 3× by default).
+- **Translate Japanese (C):** reads the Japanese on screen and shows a translation over the game (Chinese, or English when the page is in English). *Auto translate* does it whenever new text appears and stops changing; *Area* marks the text box, which makes it much more accurate and is remembered per game. Text recognition is [Tesseract.js](https://github.com/naptha/tesseract.js) running in your browser (about 5 MB the first time); translation uses the browser's built-in translator (desktop Chrome 138 or later, which downloads its model on first use). Other browsers show the recognised Japanese with a Google Translate link. On-device translation of all-kana game text is rough.
 - **Menu:** under the game there is full screen, save and load states, key settings and volume. Saves stay in your browser.
 
 ## iPhone and iPad
@@ -19,6 +21,7 @@ Play Super NES games you own, right in the browser. Pick or drop a `.sfc` / `.sm
 ## Credits
 
 - [EmulatorJS](https://emulatorjs.org/) 4.2.3 (GPL-3.0), loaded from its CDN, with the [Snes9x](https://github.com/snes9xgit/snes9x) core (Snes9x licence: free for non-commercial use).
+- [Tesseract.js](https://github.com/naptha/tesseract.js) 5 (Apache-2.0) and its Japanese data, loaded from jsDelivr when you first translate.
 - Font: Cubic 11 (俐方體11號); see `fonts/Cubic_11-LICENSE.txt`.
 
 Super Nintendo is a trademark of Nintendo. This page is not affiliated with Nintendo.

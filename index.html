@@ -57,6 +57,23 @@
   body.playing.touch header, body.playing.touch section, body.playing.touch .bar { display: none; }
   body.playing.touch #wrap { position: fixed; z-index: 5; top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); width: auto; height: auto; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; }
   body.playing.touch #again2 { display: block; position: fixed; z-index: 6; top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); font-size: 13px; padding: 4px 10px; opacity: 0.75; }
+  /* pause, fast forward and translate */
+  #wrap { position: relative; }
+  .bar button.on, #float button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #float { display: none; }
+  body.playing.touch #float { display: flex; gap: 4px; position: fixed; z-index: 6; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); }
+  #float button { font-size: 13px; padding: 4px 9px; opacity: 0.75; }
+  #trBox { position: absolute; z-index: 20; left: 3%; right: 3%; top: 3%; background: rgba(12, 9, 28, 0.88); border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; cursor: pointer; line-height: 1.5; max-height: 60%; overflow: auto; }
+  body.playing.touch #trBox { top: calc(env(safe-area-inset-top) + 44px); }
+  #trBox.low { top: auto; bottom: 3%; }
+  #trBox .zh { font-size: clamp(16px, 2.6vw, 22px); white-space: pre-wrap; }
+  #trBox .ja { font-family: sans-serif; font-size: 13px; color: var(--dim); white-space: pre-wrap; margin-top: 4px; }
+  #trBox .ja:empty { display: none; }
+  #trBox a { font-size: 13px; margin-top: 4px; display: inline-block; }
+  #trBox[hidden], #trSel[hidden] { display: none; }
+  #trSel { position: absolute; inset: 0; z-index: 21; cursor: crosshair; touch-action: none; background: rgba(0, 0, 0, 0.25); }
+  #trSel i { position: absolute; border: 2px dashed #ffe066; background: rgba(255, 224, 102, 0.12); pointer-events: none; }
+  #trSel p { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0 auto; width: fit-content; max-width: 92%; text-align: center; background: rgba(12, 9, 28, 0.9); padding: 6px 12px; border-radius: 8px; font-size: 14px; pointer-events: none; }
   @media (max-width: 520px) { h1 { font-size: 21px; } #pick { padding: 24px 12px; } }
 </style>
 </head>
@@ -76,9 +93,25 @@
     <p class="note" data-zh="檔案只在你的瀏覽器裡執行，不會上傳到任何地方。這裡不提供任何遊戲，請只使用你合法擁有的遊戲（例如自己卡帶備份的檔案，或作者免費公開的自製遊戲）。" data-en="The file runs inside your browser and is never uploaded. No games are provided here: please only use games you legally own, such as a backup of your own cartridge or a homebrew game its author shares for free.">檔案只在你的瀏覽器裡執行，不會上傳到任何地方。這裡不提供任何遊戲，請只使用你合法擁有的遊戲（例如自己卡帶備份的檔案，或作者免費公開的自製遊戲）。</p>
   </div>
   <div id="stage">
-    <div id="wrap"><div id="game"></div></div>
-    <div class="bar"><span id="name"></span><button id="again" type="button" data-zh="換一個遊戲" data-en="Load another game">換一個遊戲</button></div>
+    <div id="wrap"><div id="game"></div>
+      <div id="trBox" hidden><div class="zh"></div><div class="ja"></div><a target="_blank" rel="noopener" hidden data-zh="用 Google 翻譯查看" data-en="Open in Google Translate">用 Google 翻譯查看</a></div>
+      <div id="trSel" hidden><i></i><p data-zh="拖曳框出要翻譯的地方（通常是對話框）；點一下不拖曳＝整個畫面" data-en="Drag over the text to translate (usually the text box); tap without dragging for the whole screen">拖曳框出要翻譯的地方（通常是對話框）；點一下不拖曳＝整個畫面</p></div>
+    </div>
+    <div class="bar"><span id="name"></span>
+      <button type="button" data-key="pause" data-zh="⏸ 暫停 (P)" data-en="⏸ Pause (P)">⏸ 暫停 (P)</button>
+      <button type="button" data-key="fast" data-zh="⏩ 加速 (空白鍵)" data-en="⏩ Fast (Space)">⏩ 加速 (空白鍵)</button>
+      <button type="button" data-tr="go" data-zh="翻譯 (C)" data-en="Translate (C)">翻譯 (C)</button>
+      <button type="button" data-tr="auto" data-zh="自動翻譯" data-en="Auto translate">自動翻譯</button>
+      <button type="button" data-tr="area" data-zh="選範圍" data-en="Area">選範圍</button>
+      <button id="again" type="button" data-zh="換一個遊戲" data-en="Load another game">換一個遊戲</button></div>
     <button id="again2" type="button" data-zh="換遊戲" data-en="Change game">換遊戲</button>
+    <div id="float">
+      <button type="button" data-key="pause" data-zh="⏸" data-en="⏸">⏸</button>
+      <button type="button" data-key="fast" data-zh="⏩" data-en="⏩">⏩</button>
+      <button type="button" data-tr="go" data-zh="譯" data-en="Tr">譯</button>
+      <button type="button" data-tr="auto" data-zh="自動" data-en="Auto">自動</button>
+      <button type="button" data-tr="area" data-zh="範圍" data-en="Area">範圍</button>
+    </div>
   </div>
   <section>
     <h2 data-zh="操作" data-en="Controls">操作</h2>
@@ -87,9 +120,13 @@
       <tr><td>A / B / X / Y</td><td><kbd>Z</kbd> / <kbd>X</kbd> / <kbd>A</kbd> / <kbd>S</kbd></td></tr>
       <tr><td>L / R</td><td><kbd>Q</kbd> / <kbd>E</kbd></td></tr>
       <tr><td>Start / Select</td><td><kbd>Enter</kbd> / <kbd>V</kbd></td></tr>
+      <tr><td data-zh="暫停／繼續" data-en="Pause / resume">暫停／繼續</td><td><kbd>P</kbd></td></tr>
+      <tr><td data-zh="加速（再按一次恢復）" data-en="Fast forward (press again to stop)">加速（再按一次恢復）</td><td><kbd>Space</kbd></td></tr>
+      <tr><td data-zh="翻譯畫面上的日文" data-en="Translate Japanese on screen">翻譯畫面上的日文</td><td><kbd>C</kbd></td></tr>
       <tr><td data-zh="手把" data-en="Gamepad">手把</td><td data-zh="直接插上就能用" data-en="Plug it in and play">直接插上就能用</td></tr>
       <tr><td data-zh="手機、平板" data-en="Phone, tablet">手機、平板</td><td data-zh="畫面上會出現虛擬按鍵" data-en="On-screen buttons appear">畫面上會出現虛擬按鍵</td></tr>
     </table>
+    <p class="note" data-zh="翻譯：按「翻譯」讀出畫面上的日文並翻成中文；「自動翻譯」會在對話框文字出現並停下來後自動翻。先用「選範圍」框出對話框，會準很多（每個遊戲記一次）。文字辨識在你的瀏覽器裡進行（第一次要下載約 5MB），翻譯用瀏覽器內建的翻譯功能，需要電腦版 Chrome 138 以上；其他瀏覽器會顯示讀到的日文，並附上 Google 翻譯的連結。" data-en="Translate: press Translate to read the Japanese on screen and translate it; Auto translate does it whenever new text appears and stops changing. Mark the text box with Area first for much better results (remembered per game). Text recognition runs in your browser (about 5 MB the first time); translation uses the browser's built-in translator, which needs desktop Chrome 138 or later. Other browsers show the Japanese text with a Google Translate link.">翻譯：按「翻譯」讀出畫面上的日文並翻成中文；「自動翻譯」會在對話框文字出現並停下來後自動翻。先用「選範圍」框出對話框，會準很多（每個遊戲記一次）。文字辨識在你的瀏覽器裡進行（第一次要下載約 5MB），翻譯用瀏覽器內建的翻譯功能，需要電腦版 Chrome 138 以上；其他瀏覽器會顯示讀到的日文，並附上 Google 翻譯的連結。</p>
     <p class="note" data-zh="遊戲畫面下方的選單可以全螢幕、即時存檔／讀檔、改按鍵和調整音量。存檔留在這個瀏覽器裡。" data-en="The menu under the game has full screen, save and load states, key settings and volume. Saves stay in this browser.">遊戲畫面下方的選單可以全螢幕、即時存檔／讀檔、改按鍵和調整音量。存檔留在這個瀏覽器裡。</p>
   </section>
   <section class="note">
@@ -245,6 +282,7 @@
       // write them every 10 seconds and whenever the page is hidden, so closing the tab keeps them
       restoreSave();
       setInterval(saveGame, 10000);
+      Translate.ready();
       if (!touchDevice) return;
       setTimeout(() => {
         try { const e = window.EJS_emulator; e.touch = true; if (!(e.settings && e.settings['virtual-gamepad'] === 'disabled')) e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) { /* older EmulatorJS */ }
@@ -255,6 +293,46 @@
     s.onerror = () => { err.textContent = lang === 'zh' ? '模擬器載入失敗，請檢查網路後再試一次。' : "The emulator couldn't load. Check your connection and try again."; pick.style.display = ''; document.getElementById('stage').classList.remove('on'); document.body.classList.remove('playing'); };
     document.body.appendChild(s);
   }
+
+  // ---- pause (P) and fast forward (Space), from the keyboard or the buttons
+  const emu = () => (window.EJS_emulator && EJS_emulator.started ? EJS_emulator : null);
+  function say(zh, en) { try { emu().displayMessage(lang === 'zh' ? zh : en); } catch (x) { /* older EmulatorJS */ } }
+  function togglePause() {
+    const e = emu(); if (!e) return;
+    if (e.paused) { e.play(); say('繼續', 'Resumed'); } else { e.pause(); say('暫停', 'Paused'); }
+    syncKeys();
+  }
+  function toggleFast() {
+    const e = emu(); if (!e) return;
+    const on = !e.isFastForward;
+    e.changeSettingOption('fastForward', on ? 'enabled' : 'disabled');
+    say(on ? '加速 ' + (e.settings['ff-ratio'] || '3.0') + ' 倍' : '一般速度', on ? 'Fast forward ×' + (e.settings['ff-ratio'] || '3.0') : 'Normal speed');
+    syncKeys();
+  }
+  // the emulator's own menu can also pause and speed up, so keep the buttons in step with it
+  function syncKeys() {
+    const e = emu();
+    for (const b of document.querySelectorAll('[data-key="pause"]')) {
+      const paused = !!(e && e.paused), short = b.parentElement.id === 'float';
+      b.dataset.zh = short ? (paused ? '▶' : '⏸') : (paused ? '▶ 繼續 (P)' : '⏸ 暫停 (P)');
+      b.dataset.en = short ? (paused ? '▶' : '⏸') : (paused ? '▶ Resume (P)' : '⏸ Pause (P)');
+      b.textContent = b.dataset[lang];
+      b.classList.toggle('on', paused);
+    }
+    for (const b of document.querySelectorAll('[data-key="fast"]')) b.classList.toggle('on', !!(e && e.isFastForward));
+  }
+  setInterval(syncKeys, 700);
+  for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('click', () => (b.dataset.key === 'pause' ? togglePause() : toggleFast()));
+  // a button keeps the keyboard focus after a click, and then Enter (Start) or Space would press it again
+  for (const b of document.querySelectorAll('#stage button')) b.addEventListener('click', () => b.blur());
+  addEventListener('keydown', (e) => {
+    if (!emu() || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'p') togglePause();
+    else if (k === ' ') { e.preventDefault(); toggleFast(); }
+    else if (k === 'c') Translate.go();
+  });
 </script>
+<script src="translate.js"></script>
 </body>
 </html>
