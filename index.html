@@ -127,6 +127,8 @@
     <div class="bar"><span id="name"></span>
       <button type="button" data-key="pause" data-zh="⏸ 暫停 (P)" data-en="⏸ Pause (P)">⏸ 暫停 (P)</button>
       <button type="button" data-key="fast" data-zh="⏩ 加速 (空白鍵)" data-en="⏩ Fast (Space)">⏩ 加速 (空白鍵)</button>
+      <button type="button" data-rw="back" data-zh="⏪ 倒帶 5 秒 (Backspace)" data-en="⏪ Back 5 s (Backspace)">⏪ 倒帶 5 秒 (Backspace)</button>
+      <button type="button" data-rw="undo" hidden data-zh="↩ 取消倒帶" data-en="↩ Undo rewind">↩ 取消倒帶</button>
       <button type="button" data-tr="go" data-zh="翻譯 (C)" data-en="Translate (C)">翻譯 (C)</button>
       <button type="button" data-tr="auto" data-zh="自動翻譯" data-en="Auto translate">自動翻譯</button>
       <button type="button" data-tr="area" data-zh="選範圍" data-en="Area">選範圍</button>
@@ -136,6 +138,8 @@
     <div id="float">
       <button type="button" data-key="pause" data-zh="⏸" data-en="⏸">⏸</button>
       <button type="button" data-key="fast" data-zh="⏩" data-en="⏩">⏩</button>
+      <button type="button" data-rw="back" data-zh="⏪" data-en="⏪">⏪</button>
+      <button type="button" data-rw="undo" hidden data-zh="↩" data-en="↩">↩</button>
       <button type="button" data-tr="go" data-zh="譯" data-en="Tr">譯</button>
       <button type="button" data-tr="auto" data-zh="自動" data-en="Auto">自動</button>
       <button type="button" data-tr="area" data-zh="範圍" data-en="Area">範圍</button>
@@ -152,6 +156,9 @@
       <tr><td>Start / Select</td><td><kbd>Enter</kbd> / <kbd>V</kbd></td></tr>
       <tr><td data-zh="暫停／繼續" data-en="Pause / resume">暫停／繼續</td><td><kbd>P</kbd></td></tr>
       <tr><td data-zh="加速（再按一次恢復）" data-en="Fast forward (press again to stop)">加速（再按一次恢復）</td><td><kbd>Space</kbd></td></tr>
+      <tr><td data-zh="倒帶 5 秒（多按幾次就退更多，最多 2 分鐘）" data-en="Rewind 5 seconds (press again to go further, up to 2 minutes)">倒帶 5 秒（多按幾次就退更多，最多 2 分鐘）</td><td><kbd>Backspace</kbd></td></tr>
+      <tr><td data-zh="取消倒帶（回到第一次倒帶前）" data-en="Undo rewind (back to before the first press)">取消倒帶（回到第一次倒帶前）</td><td><kbd>Shift</kbd>+<kbd>Backspace</kbd></td></tr>
+      <tr><td data-zh="快速存檔／讀檔／換欄位" data-en="Quick save / load / next slot">快速存檔／讀檔／換欄位</td><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></td></tr>
       <tr><td data-zh="翻譯畫面上的日文" data-en="Translate Japanese on screen">翻譯畫面上的日文</td><td><kbd>C</kbd></td></tr>
       <tr><td data-zh="金手指、搜尋數值" data-en="Cheats, value search">金手指、搜尋數值</td><td data-zh="按遊戲下方的「金手指」" data-en="Press Cheats under the game">按遊戲下方的「金手指」</td></tr>
       <tr><td data-zh="手把" data-en="Gamepad">手把</td><td data-zh="直接插上就能用" data-en="Plug it in and play">直接插上就能用</td></tr>
@@ -315,6 +322,7 @@
       setInterval(saveGame, 10000);
       Translate.ready();
       Cheats.ready();
+      Rewind.ready();
       if (!touchDevice) return;
       setTimeout(() => {
         try { const e = window.EJS_emulator; e.touch = true; if (!(e.settings && e.settings['virtual-gamepad'] === 'disabled')) e.changeSettingOption('virtual-gamepad', 'enabled'); } catch (x) { /* older EmulatorJS */ }
@@ -363,9 +371,11 @@
     if (k === 'p') togglePause();
     else if (k === ' ') { e.preventDefault(); toggleFast(); }
     else if (k === 'c') Translate.go();
+    else if (e.key === 'Backspace') { e.preventDefault(); if (e.shiftKey) Rewind.restore(); else Rewind.back(); }
   });
 </script>
 <script src="translate.js"></script>
 <script src="cheats.js"></script>
+<script src="rewind.js"></script>
 </body>
 </html>
